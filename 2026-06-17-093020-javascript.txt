@@ -1,0 +1,2150 @@
+╭─── Claude Code v2.1.179 ─────────────────────────────────────────────────────╮
+│                                                    │ Tips for getting        │
+│                 Welcome back 유니!                 │ started                 │
+│                                                    │ ✔ Run /init to create … │
+│                      ▗ ▗   ▖ ▖                     │ ─────────────────────── │
+│                                                    │ What's new              │
+│                        ▘▘ ▝▝                       │ Fixed mid-stream conne… │
+│  Sonnet 4.6 · Claude Pro · uniehlonna@gmail.com's  │ Fixed mouse-wheel scro… │
+│  Organization                                      │ Fixed a sandbox `denyR… │
+│            ~/Desktop/VibeCoding/Study-02           │ /release-notes for more │
+╰──────────────────────────────────────────────────────────────────────────────╯
+
+
+❯ 순수 바닐라 JavaScript로 할 일 관리 웹앱을 만들 거야. 프레임워크, 빌드 도구,  
+  외부 CDN 라이브러리는 일절 쓰지 마. index.html을 더블클릭하면 브라우저에서    
+  바로 실행돼야 해.                                                             
+                                                                                
+  이번 단계에서는 프로젝트 골격과 데이터 레이어만 만들어. UI 기능은 아직        
+  구현하지 마.                                                                  
+                                                                                
+  [파일 구조]                                                                   
+  - index.html : HTML 골격만 (헤더 / 입력영역 / 필터 / 목록 / 푸터 컨테이너,    
+    내용은 비워둔 상태)                                                         
+  - style.css : 기본 리셋 + 모바일 우선 레이아웃 (최대 폭 600px, 가운데 정렬)   
+  - app.js : 데이터 레이어                                                      
+                                                                                
+  [데이터 모델] Task 객체                                                       
+  {                                                                             
+    id: string,        // crypto.randomUUID(), 미지원 시 Date.now()+랜덤 폴백   
+    title: string,                                                              
+    category: "work" | "personal" | "study",                                    
+    completed: boolean,                                                         
+    createdAt: number, // ms timestamp                                          
+    updatedAt: number                                                           
+  }                                                                             
+                                                                                
+  [데이터 레이어 (app.js)]                                                      
+  - localStorage key는 "daylist:tasks"                                          
+  - loadTasks(): JSON.parse, 실패하면 try-catch로 빈 배열 반환                  
+  - saveTasks(tasks): JSON.stringify 후 저장                                    
+  - 메모리상 tasks 배열을 single source of truth로 두고,                        
+    변경 시마다 saveTasks를 호출하는 구조로 설계                                
+  - localStorage 미지원/용량 초과에 대비해 try-catch로 감싸기                   
+                                                                                
+  완료 후 브라우저 콘솔에서 loadTasks/saveTasks 동작을 확인할 수 있게 해줘.     
+  화면에 할 일을 표시하거나 추가하는 기능은 아직 넣지 마.                       
+
+⏺ 세 파일을 만들겠습니다.
+
+  Listed 1 directory (ctrl+o to expand)
+
+⏺ Write(index.html)
+  ⎿  Wrote 24 lines to index.html
+       1 <!DOCTYPE html>
+       2 <html lang="ko">
+       3   <head>
+       4     <meta charset="UTF-8" />
+       5     <meta name="viewport" content="width=device-width, initial-s
+       6     <title>DayList</title>
+       7     <link rel="stylesheet" href="style.css" />
+       8   </head>
+       9   <body>
+      10     <div class="app">
+     … +15 lines (ctrl+o to expand)
+
+⏺ Write(style.css)
+  ⎿  Wrote 47 lines to style.css
+       1 /* Reset */
+       2 *,
+       3 *::before,
+       4 *::after {
+       5   box-sizing: border-box;
+       6   margin: 0;
+       7   padding: 0;
+       8 }
+       9 
+      10 body {
+     … +38 lines (ctrl+o to expand)
+
+⏺ Write(app.js)
+  ⎿  Wrote 67 lines to app.js
+       1 const STORAGE_KEY = "daylist:tasks";
+       2 
+       3 function generateId() {
+       4   if (typeof crypto !== "undefined" && crypto.randomUUID) {
+       5     return crypto.randomUUID();
+       7   return `${Date.now()}-${Math.random().toString(36).slice(2, 9)
+         }`;
+       8 }
+       9 
+      10 function loadTasks() {
+     … +58 lines (ctrl+o to expand)
+
+⏺ 완료. 파일 세 개가 생성됐습니다.
+
+  ---
+  파일 구조
+
+  Study-02/
+  ├── index.html   ← 빈 컨테이너 5개 (header / input-area / filter-area /
+  task-list / footer)
+  ├── style.css    ← 리셋 + 모바일 우선, 최대 600px 중앙 정렬
+  └── app.js       ← 데이터 레이어
+
+  브라우저 콘솔 테스트 방법
+
+  index.html을 더블클릭해서 연 뒤 개발자 도구 콘솔에서:
+
+  // 할 일 추가
+  __daylist.addTask("기획서 작성", "work")
+  __daylist.addTask("운동하기", "personal")
+
+  // 메모리 상태 확인
+  __daylist.tasks
+
+  // localStorage 저장 확인 (새로고침 후에도 유지되는지)
+  __daylist.loadTasks()
+
+  // 완료 처리
+  __daylist.updateTask(__daylist.tasks[0].id, { completed: true })
+
+  // 삭제
+  __daylist.deleteTask(__daylist.tasks[0].id)
+
+  설계 포인트
+
+  - tasks 배열이 single source of truth — 모든 변경 함수(addTask, updateTask,
+  deleteTask)가 배열 수정 후 saveTasks를 자동 호출
+  - localStorage 읽기/쓰기 모두 try-catch로 감싸서 미지원 환경·용량 초과 대비
+  - crypto.randomUUID() 미지원 시 Date.now() + 랜덤 문자열 폴백 적용
+
+✻ Crunched for 34s
+
+❯ /init                                                                         
+
+⏺ 현재 파일들을 살펴보겠습니다.
+
+  Read 3 files, listed 1 directory (ctrl+o to expand)
+
+⏺ Write(CLAUDE.md)
+  ⎿  Wrote 71 lines to CLAUDE.md
+      1 # CLAUDE.md
+      2 
+      3 This file provides guidance to Claude Code (claude.ai/code) when 
+      4 
+      5 ## Running the App
+      6 
+      7 No build step. Open `index.html` directly in a browser (double-cl
+        ick or `open index.html`). No server required.
+      9 To verify data layer behavior, open DevTools console after loadin
+        g and use:
+     … +73 lines (ctrl+o to expand)
+
+⏺ CLAUDE.md 생성 완료. 포함된 내용:
+
+  - 실행 방법 — 빌드 없이 index.html 더블클릭, 콘솔 테스트 명령어
+  - 아키텍처 — 세 파일 역할, 데이터 흐름(tasks 배열 → saveTasks 즉시 호출),
+  localStorage 전략
+  - Task 스키마 — 필드 정의와 폴백 규칙
+  - HTML 컨테이너 목록 — 지금은 비어 있지만 향후 JS가 채울 영역 정리
+  - PRD 핵심 제약 — MVP 범위, 엣지 케이스 처리 방침
+  - 마일스톤 — M1 완료 기준, M2~M4 남은 범위
+
+✻ Worked for 31s
+
+❯ 1단계에서 만든 구조 위에 "할 일 추가"와 "목록 렌더링"을 구현해.               
+                                                                                
+  [입력 영역]                                                                   
+  - 텍스트 input + 카테고리 select(업무/개인/공부) + "추가" 버튼                
+  - 추가 버튼 클릭 또는 input에서 Enter 키로 등록                               
+  - 빈 문자열이나 공백만 입력은 등록 거부 (input 흔들림 같은 가벼운 피드백)     
+  - 카테고리 미선택 시 기본값 "개인"                                            
+  - 등록되면 completed=false, createdAt/updatedAt 기록, 배열에 추가 후 저장     
+                                                                                
+  [렌더링]                                                                      
+  - renderTasks() 함수: tasks 배열을 목록 컨테이너에 그림                       
+  - 각 항목 표시: [체크박스 자리][카테고리 표시][제목]                          
+    (체크/수정/삭제 동작은 다음 단계, 지금은 표시만)                            
+  - 추가될 때마다 화면 즉시 갱신                                                
+  - 페이지 로드 시 loadTasks 결과를 렌더                                        
+                                                                                
+  이번 단계에서는 완료 토글, 수정, 삭제, 필터는 구현하지 마.                    
+
+⏺ 세 파일 모두 수정하겠습니다.
+
+  Read 1 file (ctrl+o to expand)
+
+⏺ Update(index.html)
+  ⎿  Added 14 lines, removed 1 line
+      10      <div class="app">
+      11        <header class="app-header"></header>
+      12  
+      13 -      <section class="input-area"></section>                   
+      13 +      <section class="input-area">                             
+      14 +        <input                                                 
+      15 +          type="text"                                          
+      16 +          id="task-input"                                      
+      17 +          placeholder="할 일을 입력하세요"                     
+      18 +          autocomplete="off"                                   
+      19 +        />                                                     
+      20 +        <select id="category-select">                          
+      21 +          <option value="personal">개인</option>               
+      22 +          <option value="work">업무</option>                   
+      23 +          <option value="study">공부</option>                  
+      24 +        </select>                                              
+      25 +        <button id="add-btn">추가</button>                     
+      26 +      </section>                                               
+      27  
+      28        <section class="filter-area"></section>
+      29  
+
+⏺ Update(style.css)
+  ⎿  Added 111 lines
+       45  .app-footer {
+       46    padding: 1rem;
+       47  }
+       48 +                                                              
+       49 +/* ── 입력 영역 ── */                                         
+       50 +.input-area {                                                 
+       51 +  display: flex;                                              
+       52 +  gap: 0.5rem;                                                
+       53 +  padding: 0.75rem 1rem;                                      
+       54 +  border-bottom: 1px solid #eee;                              
+       55 +}                                                             
+       56 +                                                              
+       57 +#task-input {                                                 
+       58 +  flex: 1;                                                    
+       59 +  min-width: 0;                                               
+       60 +  padding: 0.55rem 0.75rem;                                   
+       61 +  border: 1px solid #ddd;                                     
+       62 +  border-radius: 8px;                                         
+       63 +  font-size: 1rem;                                            
+       64 +  outline: none;                                              
+       65 +  transition: border-color 0.15s;                             
+       66 +}                                                             
+       67 +                                                              
+       68 +#task-input:focus {                                           
+       69 +  border-color: #4f86f7;                                      
+       70 +}                                                             
+       71 +                                                              
+       72 +#category-select {                                            
+       73 +  padding: 0.55rem 0.5rem;                                    
+       74 +  border: 1px solid #ddd;                                     
+       75 +  border-radius: 8px;                                         
+       76 +  font-size: 0.875rem;                                        
+       77 +  background: #fff;                                           
+       78 +  cursor: pointer;                                            
+       79 +  outline: none;                                              
+       80 +}                                                             
+       81 +                                                              
+       82 +#add-btn {                                                    
+       83 +  padding: 0.55rem 1rem;                                      
+       84 +  background: #4f86f7;                                        
+       85 +  color: #fff;                                                
+       86 +  border: none;                                               
+       87 +  border-radius: 8px;                                         
+       88 +  font-size: 0.875rem;                                        
+       89 +  font-weight: 600;                                           
+       90 +  cursor: pointer;                                            
+       91 +  white-space: nowrap;                                        
+       92 +  transition: background 0.15s;                               
+       93 +}                                                             
+       94 +                                                              
+       95 +#add-btn:hover {                                              
+       96 +  background: #3a6ee0;                                        
+       97 +}                                                             
+       98 +                                                              
+       99 +/* 입력 오류 흔들림 */                                        
+      100 +@keyframes shake {                                            
+      101 +  0%,  100% { transform: translateX(0); }                     
+      102 +  20%        { transform: translateX(-6px); }                 
+      103 +  40%        { transform: translateX(6px); }                  
+      104 +  60%        { transform: translateX(-4px); }                 
+      105 +  80%        { transform: translateX(4px); }                  
+      106 +}                                                             
+      107 +                                                              
+      108 +#task-input.shake {                                           
+      109 +  animation: shake 0.35s ease;                                
+      110 +  border-color: #e55;                                         
+      111 +}                                                             
+      112 +                                                              
+      113 +/* ── 할 일 목록 ── */                                        
+      114 +.task-list {                                                  
+      115 +  padding: 0 1rem;                                            
+      116 +}                                                             
+      117 +                                                              
+      118 +.task-item {                                                  
+      119 +  display: flex;                                              
+      120 +  align-items: center;                                        
+      121 +  gap: 0.75rem;                                               
+      122 +  padding: 0.8rem 0;                                          
+      123 +  border-bottom: 1px solid #f0f0f0;                           
+      124 +}                                                             
+      125 +                                                              
+      126 +.task-checkbox {                                              
+      127 +  width: 18px;                                                
+      128 +  height: 18px;                                               
+      129 +  flex-shrink: 0;                                             
+      130 +  cursor: default;                                            
+      131 +  accent-color: #4f86f7;                                      
+      132 +}                                                             
+      133 +                                                              
+      134 +.task-category {                                              
+      135 +  flex-shrink: 0;                                             
+      136 +  font-size: 0.72rem;                                         
+      137 +  font-weight: 600;                                           
+      138 +  padding: 0.2rem 0.55rem;                                    
+      139 +  border-radius: 999px;                                       
+      140 +}                                                             
+      141 +                                                              
+      142 +.category--work     { background: #dbeafe; color: #1d4ed8; }  
+      143 +.category--personal { background: #dcfce7; color: #166534; }  
+      144 +.category--study    { background: #ede9fe; color: #5b21b6; }  
+      145 +                                                              
+      146 +.task-title {                                                 
+      147 +  flex: 1;                                                    
+      148 +  font-size: 1rem;                                            
+      149 +  word-break: break-word;                                     
+      150 +}                                                             
+      151 +                                                              
+      152 +/* 빈 상태 */                                                 
+      153 +.task-empty {                                                 
+      154 +  text-align: center;                                         
+      155 +  color: #aaa;                                                
+      156 +  padding: 3rem 0;                                            
+      157 +  font-size: 0.9rem;                                          
+      158 +}                                                             
+
+⏺ 이제 app.js에 UI 코드를 추가합니다.
+
+⏺ Update(app.js)
+  ⎿  Added 75 lines, removed 2 lines
+       56    if (tasks.length !== before) saveTasks(tasks);
+       57  }
+       58  
+       59 -// 콘솔 확인용 헬퍼 노출                                      
+       60 -window.__daylist = { loadTasks, saveTasks, addTask, updateTask
+          -, deleteTask, get tasks() { return tasks; } };                
+       59 +// ── UI 레이어 ──────────────────────────────────────────────
+       60 +                                                              
+       61 +const CATEGORY_LABELS = { work: "업무", personal: "개인", stud
+          +y: "공부" };                                                  
+       62 +                                                              
+       63 +function renderTasks() {                                      
+       64 +  const container = document.querySelector(".task-list");     
+       65 +  container.innerHTML = "";                                   
+       66 +                                                              
+       67 +  if (tasks.length === 0) {                                   
+       68 +    const empty = document.createElement("p");                
+       69 +    empty.className = "task-empty";                           
+       70 +    empty.textContent = "할 일이 없습니다";                   
+       71 +    container.appendChild(empty);                             
+       72 +    return;                                                   
+       73 +  }                                                           
+       74 +                                                              
+       75 +  tasks.forEach((task) => {                                   
+       76 +    const item = document.createElement("div");               
+       77 +    item.className = "task-item";                             
+       78 +    item.dataset.id = task.id;                                
+       79 +                                                              
+       80 +    const checkbox = document.createElement("input");         
+       81 +    checkbox.type = "checkbox";                               
+       82 +    checkbox.className = "task-checkbox";                     
+       83 +    checkbox.disabled = true;                                 
+       84 +                                                              
+       85 +    const badge = document.createElement("span");             
+       86 +    badge.className = `task-category category--${task.category
+          +}`;                                                           
+       87 +    badge.textContent = CATEGORY_LABELS[task.category];       
+       88 +                                                              
+       89 +    const title = document.createElement("span");             
+       90 +    title.className = "task-title";                           
+       91 +    title.textContent = task.title;                           
+       92 +                                                              
+       93 +    item.append(checkbox, badge, title);                      
+       94 +    container.appendChild(item);                              
+       95 +  });                                                         
+       96 +}                                                             
+       97 +                                                              
+       98 +function handleAddTask() {                                    
+       99 +  const input = document.getElementById("task-input");        
+      100 +  const select = document.getElementById("category-select");  
+      101 +  const title = input.value.trim();                           
+      102 +                                                              
+      103 +  if (!title) {                                               
+      104 +    // 흔들림 재실행을 위해 클래스 제거 → 강제 리플로우 → 재추
+          +가                                                            
+      105 +    input.classList.remove("shake");                          
+      106 +    void input.offsetWidth;                                   
+      107 +    input.classList.add("shake");                             
+      108 +    input.focus();                                            
+      109 +    return;                                                   
+      110 +  }                                                           
+      111 +                                                              
+      112 +  addTask(title, select.value);                               
+      113 +  input.value = "";                                           
+      114 +  select.value = "personal";                                  
+      115 +  renderTasks();                                              
+      116 +  input.focus();                                              
+      117 +}                                                             
+      118 +                                                              
+      119 +document.addEventListener("DOMContentLoaded", () => {         
+      120 +  const input = document.getElementById("task-input");        
+      121 +                                                              
+      122 +  document.getElementById("add-btn").addEventListener("click",
+          + handleAddTask);                                              
+      123 +  input.addEventListener("keydown", (e) => {                  
+      124 +    if (e.key === "Enter") handleAddTask();                   
+      125 +  });                                                         
+      126 +  // 애니메이션 끝나면 클래스 정리                            
+      127 +  input.addEventListener("animationend", () => input.classList
+          +.remove("shake"));                                            
+      128 +                                                              
+      129 +  renderTasks();                                              
+      130 +});                                                           
+      131 +                                                              
+      132 +// ── 콘솔 확인용 헬퍼 노출 ──────────────────────────────────
+      133 +window.__daylist = { loadTasks, saveTasks, addTask, updateTask
+          +, deleteTask, renderTasks, get tasks() { return tasks; } };   
+      134  console.log(
+      135    "[DayList] 데이터 레이어 준비 완료.\n" +
+      136    "  __daylist.addTask('제목', 'work'|'personal'|'study')\n" +
+
+⏺ 마지막으로 중복된 window.__daylist 노출 코드를 제거합니다.
+
+  Read 1 file (ctrl+o to expand)
+
+⏺ 파일 상태가 깔끔합니다. window.__daylist도 renderTasks를 포함해 정상적으로
+  통합됐습니다. 완성된 구조를 확인합니다.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ 브라우저에서 확인하세요. 구현 내용 정리:
+
+  ---
+  변경된 파일 3개
+
+  index.html — .input-area에 input + select + button 추가
+
+  style.css — 두 블록 추가
+  - 입력 영역: flex 레이아웃, focus 하이라이트, 추가 버튼 hover
+  - 할 일 항목: 체크박스 / 카테고리 뱃지(업무=파랑, 개인=초록, 공부=보라) / 제목
+  - @keyframes shake + 빈 상태 메시지 스타일
+
+  app.js — UI 레이어 추가
+
+  ┌──────────────────┬───────────────────────────────────────────────────────┐
+  │       함수       │                         역할                          │
+  ├──────────────────┼───────────────────────────────────────────────────────┤
+  │ renderTasks()    │ tasks 배열 전체를 .task-list에 그림. 빈 배열이면 "할  │
+  │                  │ 일이 없습니다" 표시                                   │
+  ├──────────────────┼───────────────────────────────────────────────────────┤
+  │ handleAddTask()  │ 공백 검증 → 실패 시 shake 애니메이션, 성공 시 addTask │
+  │                  │  호출 → renderTasks 호출                              │
+  ├──────────────────┼───────────────────────────────────────────────────────┤
+  │ DOMContentLoaded │ 이벤트 바인딩(클릭/Enter/animationend) + 초기 렌더    │
+  └──────────────────┴───────────────────────────────────────────────────────┘
+
+  설계 포인트
+  - task.title은 textContent로 삽입해 XSS 방지 (innerHTML 미사용)
+  - shake 재실행: classList.remove → void offsetWidth(강제 리플로우) →
+  classList.add 패턴
+  - 페이지 로드 시 loadTasks() 결과가 자동 렌더되므로 새로고침 후에도 목록 복원
+
+✻ Brewed for 1m 57s
+
+❯ 할일을 완료하고 체크와 삭제가 안되는데? 수정해                                
+⏺ 현재 코드를 확인하겠습니다.
+
+  Read 1 file (ctrl+o to expand)
+
+⏺ 원인 파악 완료. 체크박스가 disabled로 막혀 있고 삭제 버튼이 아예 없습니다. 두
+  가지를 함께 수정합니다.
+
+⏺ Update(app.js)
+  ⎿  Added 18 lines, removed 2 lines
+      80      const checkbox = document.createElement("input");
+      81      checkbox.type = "checkbox";
+      82      checkbox.className = "task-checkbox";
+      83 -    checkbox.disabled = true;                                  
+      83 +    checkbox.checked = task.completed;                         
+      84 +    checkbox.addEventListener("change", () => {                
+      85 +      updateTask(task.id, { completed: checkbox.checked });    
+      86 +      renderTasks();                                           
+      87 +    });                                                        
+      88  
+      89      const badge = document.createElement("span");
+      90      badge.className = `task-category category--${task.category}
+          `;
+     ...
+       94      title.className = "task-title";
+       95      title.textContent = task.title;
+       96  
+       93 -    item.append(checkbox, badge, title);                      
+       97 +    const deleteBtn = document.createElement("button");       
+       98 +    deleteBtn.className = "task-delete";                      
+       99 +    deleteBtn.textContent = "×";                              
+      100 +    deleteBtn.setAttribute("aria-label", "삭제");             
+      101 +    deleteBtn.addEventListener("click", () => {               
+      102 +      if (window.confirm(`"${task.title}"을(를) 삭제할까요?`))
+          + {                                                            
+      103 +        deleteTask(task.id);                                  
+      104 +        renderTasks();                                        
+      105 +      }                                                       
+      106 +    });                                                       
+      107 +                                                              
+      108 +    if (task.completed) item.classList.add("completed");      
+      109 +    item.append(checkbox, badge, title, deleteBtn);           
+      110      container.appendChild(item);
+      111    });
+      112  }
+
+⏺ 이제 CSS에 완료 스타일과 삭제 버튼 스타일을 추가합니다.
+
+⏺ Update(style.css)
+  ⎿  Added 27 lines
+      149    word-break: break-word;
+      150  }
+      151  
+      152 +/* 완료 상태 */                                               
+      153 +.task-item.completed .task-title {                            
+      154 +  text-decoration: line-through;                              
+      155 +  opacity: 0.45;                                              
+      156 +}                                                             
+      157 +                                                              
+      158 +.task-delete {                                                
+      159 +  flex-shrink: 0;                                             
+      160 +  width: 28px;                                                
+      161 +  height: 28px;                                               
+      162 +  padding: 0;                                                 
+      163 +  background: none;                                           
+      164 +  border: 1px solid #ddd;                                     
+      165 +  border-radius: 6px;                                         
+      166 +  color: #999;                                                
+      167 +  font-size: 1.1rem;                                          
+      168 +  line-height: 1;                                             
+      169 +  cursor: pointer;                                            
+      170 +  transition: background 0.15s, color 0.15s, border-color 0.15
+          +s;                                                            
+      171 +}                                                             
+      172 +                                                              
+      173 +.task-delete:hover {                                          
+      174 +  background: #fee2e2;                                        
+      175 +  color: #dc2626;                                             
+      176 +  border-color: #fca5a5;                                      
+      177 +}                                                             
+      178 +                                                              
+      179  /* 빈 상태 */
+      180  .task-empty {
+      181    text-align: center;
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ 수정 완료입니다.
+
+  변경 내용:
+
+  - 체크박스 — disabled 제거, checked 상태를 task.completed에 연동, change
+  이벤트로 updateTask 호출 후 즉시 리렌더
+  - 완료 스타일 — 완료 항목에 .completed 클래스 추가 → 제목에 취소선 + opacity
+  0.45
+  - 삭제 버튼 — 각 항목 우측에 × 버튼 추가, 클릭 시 confirm 대화상자 →
+  deleteTask 호출 후 리렌더, hover 시 붉은색으로 전환
+
+✻ Sautéed for 46s
+
+❯ CRUD를 완성해. 완료 토글, 수정, 삭제를 구현해.                                
+                                                                                
+  [완료 체크]                                                                   
+  - 각 항목 좌측 체크박스 토글로 completed 전환                                 
+  - 완료 항목은 제목에 취소선 + 흐리게(opacity)                                 
+  - 토글 시 updatedAt 갱신, 저장, 즉시 재렌더                                   
+                                                                                
+  [수정]                                                                        
+  - 각 항목에 수정 버튼(또는 제목 더블클릭)으로 인라인 편집 모드 진입           
+  - 제목과 카테고리 변경 가능, 저장/취소 버튼 제공                              
+  - Enter=저장, Esc=취소                                                        
+  - 저장 시 updatedAt 갱신                                                      
+                                                                                
+  [삭제]                                                                        
+  - 각 항목 삭제 버튼                                                           
+  - confirm()으로 확인 후 배열에서 제거, 저장, 재렌더                           
+                                                                                
+  이번 단계에서는 필터와 진행률은 아직 구현하지 마.                             
+
+⏺ 현재 파일 상태를 먼저 확인합니다.
+
+  Read 2 files (ctrl+o to expand)
+
+⏺ 완료 토글·삭제는 이미 동작 중이고, 수정(인라인 편집) 기능이 없는 상태입니다.
+  수정 기능을 추가하고 세 기능을 정리합니다.
+
+⏺ Update(app.js)
+  ⎿  Added 65 lines, removed 1 line
+      105        }
+      106      });
+      107  
+      108 +    const editBtn = document.createElement("button");         
+      109 +    editBtn.className = "task-edit";                          
+      110 +    editBtn.textContent = "✏";                                
+      111 +    editBtn.setAttribute("aria-label", "수정");               
+      112 +    editBtn.addEventListener("click", () => enterEditMode(item
+          +, task));                                                     
+      113 +    title.addEventListener("dblclick", () => enterEditMode(ite
+          +m, task));                                                    
+      114 +                                                              
+      115      if (task.completed) item.classList.add("completed");
+      109 -    item.append(checkbox, badge, title, deleteBtn);           
+      116 +    item.append(checkbox, badge, title, editBtn, deleteBtn);  
+      117      container.appendChild(item);
+      118    });
+      119  }
+      120  
+      121 +function enterEditMode(item, task) {                          
+      122 +  item.innerHTML = "";                                        
+      123 +  item.classList.add("editing");                              
+      124 +                                                              
+      125 +  const input = document.createElement("input");              
+      126 +  input.type = "text";                                        
+      127 +  input.className = "edit-input";                             
+      128 +  input.value = task.title;                                   
+      129 +                                                              
+      130 +  const select = document.createElement("select");            
+      131 +  select.className = "edit-select";                           
+      132 +  Object.entries(CATEGORY_LABELS).forEach(([value, label]) => 
+          +{                                                             
+      133 +    const opt = document.createElement("option");             
+      134 +    opt.value = value;                                        
+      135 +    opt.textContent = label;                                  
+      136 +    if (value === task.category) opt.selected = true;         
+      137 +    select.appendChild(opt);                                  
+      138 +  });                                                         
+      139 +                                                              
+      140 +  const saveBtn = document.createElement("button");           
+      141 +  saveBtn.className = "edit-save";                            
+      142 +  saveBtn.textContent = "저장";                               
+      143 +                                                              
+      144 +  const cancelBtn = document.createElement("button");         
+      145 +  cancelBtn.className = "edit-cancel";                        
+      146 +  cancelBtn.textContent = "취소";                             
+      147 +                                                              
+      148 +  function save() {                                           
+      149 +    const newTitle = input.value.trim();                      
+      150 +    if (!newTitle) {                                          
+      151 +      input.classList.remove("shake");                        
+      152 +      void input.offsetWidth;                                 
+      153 +      input.classList.add("shake");                           
+      154 +      input.focus();                                          
+      155 +      return;                                                 
+      156 +    }                                                         
+      157 +    updateTask(task.id, { title: newTitle, category: select.va
+          +lue });                                                       
+      158 +    renderTasks();                                            
+      159 +  }                                                           
+      160 +                                                              
+      161 +  function cancel() {                                         
+      162 +    renderTasks();                                            
+      163 +  }                                                           
+      164 +                                                              
+      165 +  saveBtn.addEventListener("click", save);                    
+      166 +  cancelBtn.addEventListener("click", cancel);                
+      167 +  input.addEventListener("keydown", (e) => {                  
+      168 +    if (e.key === "Enter") save();                            
+      169 +    if (e.key === "Escape") cancel();                         
+      170 +  });                                                         
+      171 +  input.addEventListener("animationend", () => input.classList
+          +.remove("shake"));                                            
+      172 +                                                              
+      173 +  item.append(input, select, saveBtn, cancelBtn);             
+      174 +  input.focus();                                              
+      175 +  input.select();                                             
+      176 +}                                                             
+      177 +                                                              
+      178  function handleAddTask() {
+      179    const input = document.getElementById("task-input");
+      180    const select = document.getElementById("category-select");
+
+⏺ 이제 CSS에 수정 모드 스타일을 추가하고 체크박스 커서를 수정합니다.
+
+⏺ Update(style.css)
+  ⎿  Added 1 line, removed 1 line
+      127    width: 18px;
+      128    height: 18px;
+      129    flex-shrink: 0;
+      130 -  cursor: default;                                            
+      130 +  cursor: pointer;                                            
+      131    accent-color: #4f86f7;
+      132  }
+      133  
+
+⏺ Update(style.css)
+  ⎿  Added 83 lines
+      155    opacity: 0.45;
+      156  }
+      157  
+      158 +.task-edit {                                                  
+      159 +  flex-shrink: 0;                                             
+      160 +  width: 28px;                                                
+      161 +  height: 28px;                                               
+      162 +  padding: 0;                                                 
+      163 +  background: none;                                           
+      164 +  border: 1px solid #ddd;                                     
+      165 +  border-radius: 6px;                                         
+      166 +  color: #999;                                                
+      167 +  font-size: 0.85rem;                                         
+      168 +  cursor: pointer;                                            
+      169 +  transition: background 0.15s, color 0.15s, border-color 0.15
+          +s;                                                            
+      170 +}                                                             
+      171 +                                                              
+      172 +.task-edit:hover {                                            
+      173 +  background: #eff6ff;                                        
+      174 +  color: #4f86f7;                                             
+      175 +  border-color: #bfdbfe;                                      
+      176 +}                                                             
+      177 +                                                              
+      178 +/* 인라인 편집 모드 */                                        
+      179 +.task-item.editing {                                          
+      180 +  gap: 0.5rem;                                                
+      181 +  flex-wrap: nowrap;                                          
+      182 +}                                                             
+      183 +                                                              
+      184 +.edit-input {                                                 
+      185 +  flex: 1;                                                    
+      186 +  min-width: 0;                                               
+      187 +  padding: 0.4rem 0.6rem;                                     
+      188 +  border: 1px solid #4f86f7;                                  
+      189 +  border-radius: 6px;                                         
+      190 +  font-size: 0.95rem;                                         
+      191 +  outline: none;                                              
+      192 +}                                                             
+      193 +                                                              
+      194 +.edit-input.shake {                                           
+      195 +  animation: shake 0.35s ease;                                
+      196 +  border-color: #e55;                                         
+      197 +}                                                             
+      198 +                                                              
+      199 +.edit-select {                                                
+      200 +  padding: 0.4rem 0.4rem;                                     
+      201 +  border: 1px solid #ddd;                                     
+      202 +  border-radius: 6px;                                         
+      203 +  font-size: 0.8rem;                                          
+      204 +  background: #fff;                                           
+      205 +  outline: none;                                              
+      206 +  cursor: pointer;                                            
+      207 +}                                                             
+      208 +                                                              
+      209 +.edit-save,                                                   
+      210 +.edit-cancel {                                                
+      211 +  flex-shrink: 0;                                             
+      212 +  padding: 0.4rem 0.65rem;                                    
+      213 +  border-radius: 6px;                                         
+      214 +  font-size: 0.8rem;                                          
+      215 +  font-weight: 600;                                           
+      216 +  cursor: pointer;                                            
+      217 +  white-space: nowrap;                                        
+      218 +  transition: background 0.15s;                               
+      219 +}                                                             
+      220 +                                                              
+      221 +.edit-save {                                                  
+      222 +  background: #4f86f7;                                        
+      223 +  color: #fff;                                                
+      224 +  border: none;                                               
+      225 +}                                                             
+      226 +                                                              
+      227 +.edit-save:hover {                                            
+      228 +  background: #3a6ee0;                                        
+      229 +}                                                             
+      230 +                                                              
+      231 +.edit-cancel {                                                
+      232 +  background: none;                                           
+      233 +  color: #666;                                                
+      234 +  border: 1px solid #ddd;                                     
+      235 +}                                                             
+      236 +                                                              
+      237 +.edit-cancel:hover {                                          
+      238 +  background: #f5f5f5;                                        
+      239 +}                                                             
+      240 +                                                              
+      241  .task-delete {
+      242    flex-shrink: 0;
+      243    width: 28px;
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ CRUD 완성입니다.
+
+  기능별 동작
+
+  ┌───────────┬──────────────────────────────────────┐
+  │   기능    │                 방법                 │
+  ├───────────┼──────────────────────────────────────┤
+  │ 완료 토글 │ 체크박스 클릭 → 취소선 + 흐림 / 해제 │
+  ├───────────┼──────────────────────────────────────┤
+  │ 수정 진입 │ ✏ 버튼 클릭 또는 제목 더블클릭       │
+  ├───────────┼──────────────────────────────────────┤
+  │ 수정 저장 │ 저장 버튼 또는 Enter                 │
+  ├───────────┼──────────────────────────────────────┤
+  │ 수정 취소 │ 취소 버튼 또는 Esc                   │
+  ├───────────┼──────────────────────────────────────┤
+  │ 삭제      │ × 버튼 → confirm 확인 후 제거        │
+  └───────────┴──────────────────────────────────────┘
+
+  설계 포인트
+  - enterEditMode(item, task) 함수가 해당 항목 DOM만 교체 — 전체 리스트를 다시
+  그리지 않고 편집 진입
+  - 저장/취소 모두 renderTasks()로 종료 — 상태를 data에서 다시 그리므로 일관성
+  유지
+  - 빈 제목으로 저장 시도하면 동일한 shake 피드백 재활용
+
+✻ Baked for 1m 19s
+
+❯ 카테고리 시각 구분과 필터링을 구현해.                                         
+                                                                                
+  [카테고리 뱃지]                                                               
+  - 각 항목에 카테고리 색상 뱃지: 업무/개인/공부를 서로 다른 색으로 구분        
+  - 부드럽고 명확하게 (배경색 pill + 텍스트색 조합)                             
+                                                                                
+  [필터 바]                                                                     
+  - 카테고리 필터: [전체][업무][개인][공부]                                     
+  - 상태 필터: [전체][진행중][완료]                                             
+  - 두 필터는 조합 적용 (예: 업무 + 진행중)                                     
+  - 현재 선택된 필터는 활성 스타일로 표시                                       
+  - 필터는 화면 표시만 거르고, 원본 tasks 배열은 그대로 유지                    
+                                                                                
+  이번 단계에서는 진행률은 아직 구현하지 마.                                    
+
+⏺ 현재 파일 상태를 확인합니다.
+
+  Read 1 file (ctrl+o to expand)
+
+⏺ 상태 파악 완료. 4개의 변경을 순서대로 적용합니다.
+
+⏺ Update(app.js)
+  ⎿  Added 2 lines
+      26  }
+      27  
+      28  let tasks = loadTasks();
+      29 +let filterCategory = "all"; // "all" | "work" | "personal" | "s
+         +tudy"                                                          
+      30 +let filterStatus   = "all"; // "all" | "active" | "completed"  
+      31  
+      32  function addTask(title, category = "personal") {
+      33    const now = Date.now();
+
+⏺ Update(app.js)
+  ⎿  Added 26 lines, removed 3 lines
+       62  
+       63  const CATEGORY_LABELS = { work: "업무", personal: "개인", stud
+           y: "공부" };
+       64  
+       65 +const CATEGORY_FILTERS = [                                    
+       66 +  { value: "all",      label: "전체" },                       
+       67 +  { value: "work",     label: "업무" },                       
+       68 +  { value: "personal", label: "개인" },                       
+       69 +  { value: "study",    label: "공부" },                       
+       70 +];                                                            
+       71 +const STATUS_FILTERS = [                                      
+       72 +  { value: "all",       label: "전체" },                      
+       73 +  { value: "active",    label: "진행중" },                    
+       74 +  { value: "completed", label: "완료" },                      
+       75 +];                                                            
+       76 +                                                              
+       77  function renderTasks() {
+       78    const container = document.querySelector(".task-list");
+       79    container.innerHTML = "";
+       80  
+       69 -  if (tasks.length === 0) {                                   
+       81 +  const filtered = tasks.filter((task) => {                   
+       82 +    const catOk =                                             
+       83 +      filterCategory === "all" || task.category === filterCate
+          +gory;                                                         
+       84 +    const statusOk =                                          
+       85 +      filterStatus === "all" ||                               
+       86 +      (filterStatus === "active"    && !task.completed) ||    
+       87 +      (filterStatus === "completed" &&  task.completed);      
+       88 +    return catOk && statusOk;                                 
+       89 +  });                                                         
+       90 +                                                              
+       91 +  if (filtered.length === 0) {                                
+       92      const empty = document.createElement("p");
+       93      empty.className = "task-empty";
+       72 -    empty.textContent = "할 일이 없습니다";                   
+       94 +    empty.textContent =                                       
+       95 +      tasks.length === 0 ? "할 일이 없습니다" : "조건에 맞는  
+          +할 일이 없습니다";                                            
+       96      container.appendChild(empty);
+       97      return;
+       98    }
+       99  
+       77 -  tasks.forEach((task) => {                                   
+      100 +  filtered.forEach((task) => {                                
+      101      const item = document.createElement("div");
+      102      item.className = "task-item";
+      103      item.dataset.id = task.id;
+
+⏺ Update(app.js)
+  ⎿  Added 27 lines
+      200    input.select();
+      201  }
+      202  
+      203 +function renderFilters() {                                    
+      204 +  const container = document.querySelector(".filter-area");   
+      205 +  container.innerHTML = "";                                   
+      206 +                                                              
+      207 +  function makeRow(filters, current, onSelect) {              
+      208 +    const row = document.createElement("div");                
+      209 +    row.className = "filter-row";                             
+      210 +    filters.forEach(({ value, label }) => {                   
+      211 +      const btn = document.createElement("button");           
+      212 +      btn.className = "filter-btn" + (current === value ? " ac
+          +tive" : "");                                                  
+      213 +      btn.textContent = label;                                
+      214 +      btn.addEventListener("click", () => {                   
+      215 +        onSelect(value);                                      
+      216 +        renderFilters();                                      
+      217 +        renderTasks();                                        
+      218 +      });                                                     
+      219 +      row.appendChild(btn);                                   
+      220 +    });                                                       
+      221 +    return row;                                               
+      222 +  }                                                           
+      223 +                                                              
+      224 +  container.append(                                           
+      225 +    makeRow(CATEGORY_FILTERS, filterCategory, (v) => { filterC
+          +ategory = v; }),                                              
+      226 +    makeRow(STATUS_FILTERS,   filterStatus,   (v) => { filterS
+          +tatus   = v; }),                                              
+      227 +  );                                                          
+      228 +}                                                             
+      229 +                                                              
+      230  function handleAddTask() {
+      231    const input = document.getElementById("task-input");
+      232    const select = document.getElementById("category-select");
+⏺ Update(app.js)
+  ⎿  Added 1 line
+      258    // 애니메이션 끝나면 클래스 정리
+      259    input.addEventListener("animationend", () => input.classList
+           .remove("shake"));
+      260  
+      261 +  renderFilters();                                            
+      262    renderTasks();
+      263  });
+      264  
+
+⏺ CSS를 업데이트합니다.
+
+⏺ Update(style.css)
+  ⎿  Added 5 lines, removed 1 line
+      34  }
+      35  
+      36  .filter-area {
+      37 -  padding: 0.5rem 1rem;                                        
+      37 +  display: flex;                                               
+      38 +  flex-direction: column;                                      
+      39 +  gap: 0.4rem;                                                 
+      40 +  padding: 0.65rem 1rem;                                       
+      41 +  border-bottom: 1px solid #eee;                               
+      42  }
+      43  
+      44  .task-list {
+
+⏺ Update(style.css)
+  ⎿  Added 31 lines
+      114    border-color: #e55;
+      115  }
+      116  
+      117 +/* ── 필터 바 ── */                                           
+      118 +.filter-row {                                                 
+      119 +  display: flex;                                              
+      120 +  gap: 0.35rem;                                               
+      121 +  flex-wrap: wrap;                                            
+      122 +}                                                             
+      123 +                                                              
+      124 +.filter-btn {                                                 
+      125 +  padding: 0.28rem 0.8rem;                                    
+      126 +  border: 1px solid #ddd;                                     
+      127 +  border-radius: 999px;                                       
+      128 +  background: none;                                           
+      129 +  font-size: 0.8rem;                                          
+      130 +  color: #666;                                                
+      131 +  cursor: pointer;                                            
+      132 +  transition: background 0.15s, color 0.15s, border-color 0.15
+          +s;                                                            
+      133 +}                                                             
+      134 +                                                              
+      135 +.filter-btn:hover {                                           
+      136 +  background: #f0f4ff;                                        
+      137 +  border-color: #c7d7fc;                                      
+      138 +  color: #4f86f7;                                             
+      139 +}                                                             
+      140 +                                                              
+      141 +.filter-btn.active {                                          
+      142 +  background: #4f86f7;                                        
+      143 +  border-color: #4f86f7;                                      
+      144 +  color: #fff;                                                
+      145 +  font-weight: 600;                                           
+      146 +}                                                             
+      147 +                                                              
+      148  /* ── 할 일 목록 ── */
+      149  .task-list {
+      150    padding: 0 1rem;
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ 완료입니다.
+
+  변경 내용
+
+  app.js
+  - filterCategory / filterStatus 두 변수가 현재 필터 상태를 보관 (원본 tasks
+  배열은 절대 건드리지 않음)
+  - renderTasks() — 렌더 전 두 필터를 AND 조합으로 적용한 filtered 배열을 만들어
+  그림. 결과가 없으면 "조건에 맞는 할 일이 없습니다"
+  - renderFilters() — makeRow 헬퍼로 카테고리·상태 두 줄의 버튼을 생성. 현재
+  선택값과 일치하면 .active 클래스 부여
+
+  style.css
+  - 필터 버튼: pill 형태, hover 시 연파랑, active 시 파랑 채움
+  - .filter-area flex column으로 두 줄 정렬
+
+  조합 예시
+
+  ┌───────────────┬───────────┬────────────────────┐
+  │ 카테고리 필터 │ 상태 필터 │     표시 항목      │
+  ├───────────────┼───────────┼────────────────────┤
+  │ 업무          │ 진행중    │ 미완료 업무만      │
+  ├───────────────┼───────────┼────────────────────┤
+  │ 전체          │ 완료      │ 완료된 항목 전체   │
+  ├───────────────┼───────────┼────────────────────┤
+  │ 공부          │ 전체      │ 공부 카테고리 전체 │
+  └───────────────┴───────────┴────────────────────┘
+
+✻ Cooked for 1m 48s
+
+❯ 진행률 표시와 마무리 작업으로 MVP를 완성해.                                   
+                                                                                
+  [전체 진행률]                                                                 
+  - 헤더에 진행률 바 + 퍼센트 텍스트 (완료수/전체수, 예: "65% (13/20)")         
+  - 항목 0개일 때 0%로 안전 처리 (NaN 방지)                                     
+  - 추가/완료/삭제 시 즉시 갱신                                                 
+                                                                                
+  [카테고리별 진행률]                                                           
+  - 업무/개인/공부 각각 완료/전체 또는 % 소형 표시                              
+                                                                                
+  [푸터 요약]                                                                   
+  - "총 N개 · 완료 M · 진행중 K"                                                
+                                                                                
+  [엣지 케이스 마무리]                                                          
+  - 목록 0개일 때 "할 일이 없습니다" 빈 상태(empty state) 표시                  
+  - 긴 제목은 말줄임 또는 줄바꿈 처리                                           
+  - localStorage 저장 실패 시 사용자에게 가벼운 경고                            
+                                                                                
+  [디자인 마무리]                                                               
+  - 모바일/데스크톱 반응형 점검                                                 
+  - 간격/정렬/폰트 정리해서 깔끔하게                                            
+                                                                                
+  전체 플로우(추가 → 분류 → 완료 → 필터 → 진행률)가 매끄럽고                    
+  새로고침 후 완전히 복원되면 MVP 완성이야. 추가로 데이터를 내보내거나 가져올   
+  수 있도록 해주고 할일 정렬 옵션도 있었으면 좋겠음                             
+
+⏺ 전체 파일을 먼저 읽겠습니다.
+
+  Read 3 files (ctrl+o to expand)
+
+⏺ 현재 구조 파악 완료. app.js와 style.css를 완전히 새로 작성합니다. 추가·수정
+  사항이 파일 전체에 걸쳐 있어 일부 편집보다 통째로 교체하는 게 더 안전합니다.
+
+⏺ Write(app.js)
+  ⎿  Added 264 lines, removed 66 lines
+      1 +// ── 데이터 레이어 ────────────────────────────────────────────
+        +─                                                               
+      2 +                                                                
+      3  const STORAGE_KEY = "daylist:tasks";
+      4  
+      5  function generateId() {
+     ...
+      19    }
+      20  }
+      21  
+      20 -function saveTasks(tasks) {                                    
+      22 +function saveTasks(list) {                                     
+      23    try {
+      22 -    localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));  
+      24 +    localStorage.setItem(STORAGE_KEY, JSON.stringify(list));   
+      25    } catch (e) {
+      26      console.warn("saveTasks 실패:", e);
+      27 +    showToast("저장에 실패했습니다. 저장 공간을 확인해주세요.",
+         + "error");                                                     
+      28    }
+      29  }
+      30  
+      31  let tasks = loadTasks();
+      29 -let filterCategory = "all"; // "all" | "work" | "personal" | "s
+         -tudy"                                                          
+      30 -let filterStatus   = "all"; // "all" | "active" | "completed"  
+      32  
+      33  function addTask(title, category = "personal") {
+      34    const now = Date.now();
+     ...
+      59    if (tasks.length !== before) saveTasks(tasks);
+      60  }
+      61  
+      61 -// ── UI 레이어 ────────────────────────────────────────────── 
+      62 +// ── UI 상수 & 상태 ──────────────────────────────────────────
+         +───                                                            
+      63  
+      64  const CATEGORY_LABELS = { work: "업무", personal: "개인", study
+          : "공부" };
+      65  
+     ...
+       74    { value: "active",    label: "진행중" },
+       75    { value: "completed", label: "완료" },
+       76  ];
+       77 +const SORT_OPTIONS = [                                        
+       78 +  { value: "newest",     label: "최신순" },                   
+       79 +  { value: "oldest",     label: "오래된순" },                 
+       80 +  { value: "name",       label: "이름순" },                   
+       81 +  { value: "incomplete", label: "미완료 먼저" },              
+       82 +];                                                            
+       83  
+       84 +let filterCategory = "all";                                   
+       85 +let filterStatus   = "all";                                   
+       86 +let sortOrder      = "newest";                                
+       87 +                                                              
+       88 +// ── 렌더: 헤더 ─────────────────────────────────────────────
+          +───                                                           
+       89 +                                                              
+       90 +function renderHeader() {                                     
+       91 +  const container = document.querySelector(".app-header");    
+       92 +  container.innerHTML = "";                                   
+       93 +                                                              
+       94 +  // 제목 + 날짜                                              
+       95 +  const titleRow = document.createElement("div");             
+       96 +  titleRow.className = "header-title-row";                    
+       97 +                                                              
+       98 +  const h1 = document.createElement("h1");                    
+       99 +  h1.className = "app-title";                                 
+      100 +  h1.textContent = "DayList";                                 
+      101 +                                                              
+      102 +  const d = new Date();                                       
+      103 +  const dateEl = document.createElement("span");              
+      104 +  dateEl.className = "header-date";                           
+      105 +  dateEl.textContent = `${d.getFullYear()}.${String(d.getMonth
+          +() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0
+          +")}`;                                                         
+      106 +                                                              
+      107 +  titleRow.append(h1, dateEl);                                
+      108 +                                                              
+      109 +  // 전체 진행률 바                                           
+      110 +  const total = tasks.length;                                 
+      111 +  const done  = tasks.filter((t) => t.completed).length;      
+      112 +  const pct   = total === 0 ? 0 : Math.round((done / total) * 
+          +100);                                                         
+      113 +                                                              
+      114 +  const progressWrap = document.createElement("div");         
+      115 +  progressWrap.className = "progress-wrap";                   
+      116 +                                                              
+      117 +  const barBg = document.createElement("div");                
+      118 +  barBg.className = "progress-bar-bg";                        
+      119 +  const barFill = document.createElement("div");              
+      120 +  barFill.className = "progress-bar-fill";                    
+      121 +  barFill.style.width = `${pct}%`;                            
+      122 +  barBg.appendChild(barFill);                                 
+      123 +                                                              
+      124 +  const pctText = document.createElement("span");             
+      125 +  pctText.className = "progress-text";                        
+      126 +  pctText.textContent = `${pct}% (${done}/${total})`;         
+      127 +                                                              
+      128 +  progressWrap.append(barBg, pctText);                        
+      129 +                                                              
+      130 +  // 카테고리별 진행률                                        
+      131 +  const catRow = document.createElement("div");               
+      132 +  catRow.className = "cat-progress-row";                      
+      133 +                                                              
+      134 +  Object.entries(CATEGORY_LABELS).forEach(([cat, label]) => { 
+      135 +    const catTasks = tasks.filter((t) => t.category === cat); 
+      136 +    const catDone  = catTasks.filter((t) => t.completed).lengt
+          +h;                                                            
+      137 +    const item = document.createElement("span");              
+      138 +    item.className = "cat-stat";                              
+      139 +    item.textContent = `${label} ${catDone}/${catTasks.length}
+          +`;                                                            
+      140 +    catRow.appendChild(item);                                 
+      141 +  });                                                         
+      142 +                                                              
+      143 +  container.append(titleRow, progressWrap, catRow);           
+      144 +}                                                             
+      145 +                                                              
+      146 +// ── 렌더: 필터 & 정렬 ──────────────────────────────────────
+          +────                                                          
+      147 +                                                              
+      148 +function renderFilters() {                                    
+      149 +  const container = document.querySelector(".filter-area");   
+      150 +  container.innerHTML = "";                                   
+      151 +                                                              
+      152 +  function makeRow(options, current, onSelect, extraClass = ""
+          +) {                                                           
+      153 +    const row = document.createElement("div");                
+      154 +    row.className = "filter-row" + (extraClass ? " " + extraCl
+          +ass : "");                                                    
+      155 +    options.forEach(({ value, label }) => {                   
+      156 +      const btn = document.createElement("button");           
+      157 +      btn.className = "filter-btn" + (current === value ? " ac
+          +tive" : "");                                                  
+      158 +      btn.textContent = label;                                
+      159 +      btn.addEventListener("click", () => { onSelect(value); r
+          +enderAll(); });                                               
+      160 +      row.appendChild(btn);                                   
+      161 +    });                                                       
+      162 +    return row;                                               
+      163 +  }                                                           
+      164 +                                                              
+      165 +  container.append(                                           
+      166 +    makeRow(CATEGORY_FILTERS, filterCategory, (v) => { filterC
+          +ategory = v; }),                                              
+      167 +    makeRow(STATUS_FILTERS,   filterStatus,   (v) => { filterS
+          +tatus   = v; }),                                              
+      168 +    makeRow(SORT_OPTIONS,     sortOrder,      (v) => { sortOrd
+          +er      = v; }, "filter-row--sort"),                          
+      169 +  );                                                          
+      170 +}                                                             
+      171 +                                                              
+      172 +// ── 렌더: 목록 ─────────────────────────────────────────────
+          +───                                                           
+      173 +                                                              
+      174  function renderTasks() {
+      175    const container = document.querySelector(".task-list");
+      176    container.innerHTML = "";
+      177  
+       81 -  const filtered = tasks.filter((task) => {                   
+      178 +  const sorted = [...tasks].sort((a, b) => {                  
+      179 +    switch (sortOrder) {                                      
+      180 +      case "oldest":     return a.createdAt - b.createdAt;    
+      181 +      case "name":       return a.title.localeCompare(b.title,
+          + "ko");                                                       
+      182 +      case "incomplete": return Number(a.completed) - Number(b
+          +.completed);                                                  
+      183 +      default:           return b.createdAt - a.createdAt;    
+      184 +    }                                                         
+      185 +  });                                                         
+      186 +                                                              
+      187 +  const filtered = sorted.filter((task) => {                  
+      188      const catOk =
+      189        filterCategory === "all" || task.category === filterCate
+           gory;
+      190      const statusOk =
+     ...
+      205  
+      206    filtered.forEach((task) => {
+      207      const item = document.createElement("div");
+      102 -    item.className = "task-item";                             
+      208 +    item.className = "task-item" + (task.completed ? " complet
+          +ed" : "");                                                    
+      209      item.dataset.id = task.id;
+      210  
+      211      const checkbox = document.createElement("input");
+     ...
+      214      checkbox.checked = task.completed;
+      215      checkbox.addEventListener("change", () => {
+      216        updateTask(task.id, { completed: checkbox.checked });
+      111 -      renderTasks();                                          
+      217 +      renderAll();                                            
+      218      });
+      219  
+      220      const badge = document.createElement("span");
+      221      badge.className = `task-category category--${task.category
+           }`;
+      222      badge.textContent = CATEGORY_LABELS[task.category];
+      223  
+      118 -    const title = document.createElement("span");             
+      119 -    title.className = "task-title";                           
+      120 -    title.textContent = task.title;                           
+      224 +    const titleEl = document.createElement("span");           
+      225 +    titleEl.className = "task-title";                         
+      226 +    titleEl.textContent = task.title;                         
+      227 +    titleEl.title = task.title; // 말줄임 시 전체 텍스트 툴팁 
+      228 +    titleEl.addEventListener("dblclick", () => enterEditMode(i
+          +tem, task));                                                  
+      229  
+      230 +    const editBtn = document.createElement("button");         
+      231 +    editBtn.className = "task-edit";                          
+      232 +    editBtn.textContent = "✏";                                
+      233 +    editBtn.setAttribute("aria-label", "수정");               
+      234 +    editBtn.addEventListener("click", () => enterEditMode(item
+          +, task));                                                     
+      235 +                                                              
+      236      const deleteBtn = document.createElement("button");
+      237      deleteBtn.className = "task-delete";
+      238      deleteBtn.textContent = "×";
+     ...
+      240      deleteBtn.addEventListener("click", () => {
+      241        if (window.confirm(`"${task.title}"을(를) 삭제할까요?`))
+            {
+      242          deleteTask(task.id);
+      129 -        renderTasks();                                        
+      243 +        renderAll();                                          
+      244        }
+      245      });
+      246  
+      133 -    const editBtn = document.createElement("button");         
+      134 -    editBtn.className = "task-edit";                          
+      135 -    editBtn.textContent = "✏";                                
+      136 -    editBtn.setAttribute("aria-label", "수정");               
+      137 -    editBtn.addEventListener("click", () => enterEditMode(item
+          -, task));                                                     
+      138 -    title.addEventListener("dblclick", () => enterEditMode(ite
+          -m, task));                                                    
+      139 -                                                              
+      140 -    if (task.completed) item.classList.add("completed");      
+      141 -    item.append(checkbox, badge, title, editBtn, deleteBtn);  
+      247 +    item.append(checkbox, badge, titleEl, editBtn, deleteBtn);
+      248      container.appendChild(item);
+      249    });
+      250  }
+      251  
+      252 +// ── 인라인 편집 모드 ───────────────────────────────────────
+          +────                                                          
+      253 +                                                              
+      254  function enterEditMode(item, task) {
+      255    item.innerHTML = "";
+      256    item.classList.add("editing");
+      257 +  item.classList.remove("completed");                         
+      258  
+      259    const input = document.createElement("input");
+      260    input.type = "text";
+     ...
+      289        return;
+      290      }
+      291      updateTask(task.id, { title: newTitle, category: select.va
+           lue });
+      183 -    renderTasks();                                            
+      292 +    renderAll();                                              
+      293    }
+      294  
+      186 -  function cancel() {                                         
+      187 -    renderTasks();                                            
+      188 -  }                                                           
+      189 -                                                              
+      295    saveBtn.addEventListener("click", save);
+      191 -  cancelBtn.addEventListener("click", cancel);                
+      296 +  cancelBtn.addEventListener("click", () => renderAll());     
+      297    input.addEventListener("keydown", (e) => {
+      193 -    if (e.key === "Enter") save();                            
+      194 -    if (e.key === "Escape") cancel();                         
+      298 +    if (e.key === "Enter")  save();                           
+      299 +    if (e.key === "Escape") renderAll();                      
+      300    });
+      301    input.addEventListener("animationend", () => input.classList
+           .remove("shake"));
+      302  
+     ...
+      305    input.select();
+      306  }
+      307  
+      203 -function renderFilters() {                                    
+      204 -  const container = document.querySelector(".filter-area");   
+      308 +// ── 렌더: 푸터 ─────────────────────────────────────────────
+          +───                                                           
+      309 +                                                              
+      310 +function renderFooter() {                                     
+      311 +  const container = document.querySelector(".app-footer");    
+      312    container.innerHTML = "";
+      313  
+      207 -  function makeRow(filters, current, onSelect) {              
+      208 -    const row = document.createElement("div");                
+      209 -    row.className = "filter-row";                             
+      210 -    filters.forEach(({ value, label }) => {                   
+      211 -      const btn = document.createElement("button");           
+      212 -      btn.className = "filter-btn" + (current === value ? " ac
+          -tive" : "");                                                  
+      213 -      btn.textContent = label;                                
+      214 -      btn.addEventListener("click", () => {                   
+      215 -        onSelect(value);                                      
+      216 -        renderFilters();                                      
+      217 -        renderTasks();                                        
+      218 -      });                                                     
+      219 -      row.appendChild(btn);                                   
+      220 -    });                                                       
+      221 -    return row;                                               
+      222 -  }                                                           
+      314 +  const total  = tasks.length;                                
+      315 +  const done   = tasks.filter((t) => t.completed).length;     
+      316 +  const active = total - done;                                
+      317  
+      224 -  container.append(                                           
+      225 -    makeRow(CATEGORY_FILTERS, filterCategory, (v) => { filterC
+          -ategory = v; }),                                              
+      226 -    makeRow(STATUS_FILTERS,   filterStatus,   (v) => { filterS
+          -tatus   = v; }),                                              
+      318 +  const summary = document.createElement("p");                
+      319 +  summary.className = "footer-summary";                       
+      320 +  summary.textContent = `총 ${total}개 · 완료 ${done} · 진행중
+          + ${active}`;                                                  
+      321 +                                                              
+      322 +  const actions = document.createElement("div");              
+      323 +  actions.className = "footer-actions";                       
+      324 +                                                              
+      325 +  const exportBtn = document.createElement("button");         
+      326 +  exportBtn.className = "footer-btn";                         
+      327 +  exportBtn.textContent = "내보내기";                         
+      328 +  exportBtn.addEventListener("click", exportData);            
+      329 +                                                              
+      330 +  const importBtn = document.createElement("button");         
+      331 +  importBtn.className = "footer-btn";                         
+      332 +  importBtn.textContent = "가져오기";                         
+      333 +  importBtn.addEventListener("click", () =>                   
+      334 +    document.getElementById("import-file-input").click()      
+      335    );
+      336 +                                                              
+      337 +  actions.append(exportBtn, importBtn);                       
+      338 +  container.append(summary, actions);                         
+      339  }
+      340  
+      341 +// ── 통합 렌더 ──────────────────────────────────────────────
+          +───                                                           
+      342 +                                                              
+      343 +function renderAll() {                                        
+      344 +  renderHeader();                                             
+      345 +  renderFilters();                                            
+      346 +  renderTasks();                                              
+      347 +  renderFooter();                                             
+      348 +}                                                             
+      349 +                                                              
+      350 +// ── 입력 처리 ──────────────────────────────────────────────
+          +───                                                           
+      351 +                                                              
+      352  function handleAddTask() {
+      231 -  const input = document.getElementById("task-input");        
+      353 +  const input  = document.getElementById("task-input");       
+      354    const select = document.getElementById("category-select");
+      233 -  const title = input.value.trim();                           
+      355 +  const title  = input.value.trim();                          
+      356  
+      357    if (!title) {
+      236 -    // 흔들림 재실행을 위해 클래스 제거 → 강제 리플로우 → 재추
+          -가                                                            
+      358      input.classList.remove("shake");
+      359      void input.offsetWidth;
+      360      input.classList.add("shake");
+     ...
+      365    addTask(title, select.value);
+      366    input.value = "";
+      367    select.value = "personal";
+      247 -  renderTasks();                                              
+      368 +  renderAll();                                                
+      369    input.focus();
+      370  }
+      371  
+      372 +// ── 내보내기 / 가져오기 ────────────────────────────────────
+          +────                                                          
+      373 +                                                              
+      374 +function exportData() {                                       
+      375 +  const json = JSON.stringify(tasks, null, 2);                
+      376 +  const blob = new Blob([json], { type: "application/json" });
+      377 +  const url  = URL.createObjectURL(blob);                     
+      378 +  const a    = document.createElement("a");                   
+      379 +  a.href     = url;                                           
+      380 +  a.download = `daylist-${new Date().toISOString().slice(0, 10
+          +)}.json`;                                                     
+      381 +  a.click();                                                  
+      382 +  URL.revokeObjectURL(url);                                   
+      383 +}                                                             
+      384 +                                                              
+      385 +function importData(e) {                                      
+      386 +  const file = e.target.files[0];                             
+      387 +  e.target.value = ""; // 같은 파일 재선택 허용               
+      388 +  if (!file) return;                                          
+      389 +                                                              
+      390 +  const reader = new FileReader();                            
+      391 +  reader.onload = (ev) => {                                   
+      392 +    try {                                                     
+      393 +      const imported = JSON.parse(ev.target.result);          
+      394 +      if (!Array.isArray(imported)) throw new Error("배열 형식
+          +이 아닙니다");                                                
+      395 +      const valid = imported.every(                           
+      396 +        (t) =>                                                
+      397 +          t.id &&                                             
+      398 +          typeof t.title === "string" &&                      
+      399 +          t.category &&                                       
+      400 +          typeof t.completed === "boolean"                    
+      401 +      );                                                      
+      402 +      if (!valid) throw new Error("유효하지 않은 항목이 포함되
+          +어 있습니다");                                                
+      403 +      if (                                                    
+      404 +        !window.confirm(                                      
+      405 +          `${imported.length}개의 할 일을 가져옵니다.\n기존 데
+          +이터를 모두 덮어씁니다. 계속할까요?`                          
+      406 +        )                                                     
+      407 +      )                                                       
+      408 +        return;                                               
+      409 +      tasks = imported;                                       
+      410 +      saveTasks(tasks);                                       
+      411 +      renderAll();                                            
+      412 +      showToast(`${imported.length}개의 할 일을 가져왔습니다`)
+          +;                                                             
+      413 +    } catch (err) {                                           
+      414 +      showToast(`가져오기 실패: ${err.message}`, "error");    
+      415 +    }                                                         
+      416 +  };                                                          
+      417 +  reader.readAsText(file);                                    
+      418 +}                                                             
+      419 +                                                              
+      420 +// ── 토스트 알림 ────────────────────────────────────────────
+          +───                                                           
+      421 +                                                              
+      422 +function showToast(message, type = "info") {                  
+      423 +  const existing = document.querySelector(".toast");          
+      424 +  if (existing) existing.remove();                            
+      425 +                                                              
+      426 +  const toast = document.createElement("div");                
+      427 +  toast.className = `toast toast--${type}`;                   
+      428 +  toast.textContent = message;                                
+      429 +  document.body.appendChild(toast);                           
+      430 +                                                              
+      431 +  // double rAF to trigger CSS transition                     
+      432 +  requestAnimationFrame(() =>                                 
+      433 +    requestAnimationFrame(() => toast.classList.add("toast--sh
+          +ow"))                                                         
+      434 +  );                                                          
+      435 +                                                              
+      436 +  setTimeout(() => {                                          
+      437 +    toast.classList.remove("toast--show");                    
+      438 +    toast.addEventListener("transitionend", () => toast.remove
+          +(), { once: true });                                          
+      439 +  }, 3000);                                                   
+      440 +}                                                             
+      441 +                                                              
+      442 +// ── 초기화 ─────────────────────────────────────────────────
+          +───                                                           
+      443 +                                                              
+      444  document.addEventListener("DOMContentLoaded", () => {
+      445    const input = document.getElementById("task-input");
+      446  
+     ...
+      448    input.addEventListener("keydown", (e) => {
+      449      if (e.key === "Enter") handleAddTask();
+      450    });
+      258 -  // 애니메이션 끝나면 클래스 정리                            
+      451    input.addEventListener("animationend", () => input.classList
+           .remove("shake"));
+      452  
+      261 -  renderFilters();                                            
+      262 -  renderTasks();                                              
+      453 +  // 숨김 파일 input (가져오기용 — 렌더 루프 밖에서 한 번만 생
+          +성)                                                           
+      454 +  const importFileInput = document.createElement("input");    
+      455 +  importFileInput.type = "file";                              
+      456 +  importFileInput.id = "import-file-input";                   
+      457 +  importFileInput.accept = ".json";                           
+      458 +  importFileInput.style.cssText =                             
+      459 +    "position:fixed;top:-100px;left:-100px;opacity:0;pointer-e
+          +vents:none;";                                                 
+      460 +  importFileInput.addEventListener("change", importData);     
+      461 +  document.body.appendChild(importFileInput);                 
+      462 +                                                              
+      463 +  renderAll();                                                
+      464  });
+      465  
+      265 -// ── 콘솔 확인용 헬퍼 노출 ──────────────────────────────────
+      266 -window.__daylist = { loadTasks, saveTasks, addTask, updateTask
+          -, deleteTask, renderTasks, get tasks() { return tasks; } };   
+      267 -console.log(                                                  
+      268 -  "[DayList] 데이터 레이어 준비 완료.\n" +                    
+      269 -  "  __daylist.addTask('제목', 'work'|'personal'|'study')\n" +
+      270 -  "  __daylist.tasks\n" +                                     
+      271 -  "  __daylist.loadTasks()\n" +                               
+      272 -  "  __daylist.saveTasks(__daylist.tasks)"                    
+      273 -);                                                            
+      466 +// ── 콘솔 확인용 헬퍼 ───────────────────────────────────────
+          +───                                                           
+      467 +window.__daylist = {                                          
+      468 +  loadTasks, saveTasks, addTask, updateTask, deleteTask,      
+      469 +  exportData, renderAll,                                      
+      470 +  get tasks() { return tasks; },                              
+      471 +};                                                            
+
+⏺ Write(style.css)
+  ⎿  Added 242 lines, removed 98 lines
+      1 -/* Reset */                                                     
+      1 +/* ── Reset ───────────────────────────────────────────────── */
+      2  *,
+      3  *::before,
+      4  *::after {
+     ...
+       9  
+      10  body {
+      11    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", s
+          ans-serif;
+      12 -  background-color: #f5f5f5;                                   
+      13 -  color: #333;                                                 
+      12 +  background: #f0f2f5;                                         
+      13 +  color: #1a1a2e;                                              
+      14    line-height: 1.5;
+      15 +  font-size: 16px;                                             
+      16  }
+      17  
+      17 -/* Mobile-first layout, centered, max 600px */                 
+      18 +/* ── 앱 레이아웃 ─────────────────────────────────────────── *
+         +/                                                              
+      19  .app {
+      20    width: 100%;
+      21    max-width: 600px;
+     ...
+       23    min-height: 100dvh;
+       24    display: flex;
+       25    flex-direction: column;
+       25 -  background-color: #fff;                                     
+       26 +  background: #fff;                                           
+       27  }
+       28  
+       29 +/* ── 헤더 ────────────────────────────────────────────────── 
+          +*/                                                            
+       30  .app-header {
+       29 -  padding: 1rem;                                              
+       31 +  padding: 1.25rem 1.25rem 1rem;                              
+       32 +  background: linear-gradient(135deg, #4f86f7 0%, #7c6dfa 100%
+          +);                                                            
+       33 +  color: #fff;                                                
+       34  }
+       35  
+       32 -.input-area {                                                 
+       33 -  padding: 1rem;                                              
+       36 +.header-title-row {                                           
+       37 +  display: flex;                                              
+       38 +  justify-content: space-between;                             
+       39 +  align-items: baseline;                                      
+       40 +  margin-bottom: 1rem;                                        
+       41  }
+       42  
+       36 -.filter-area {                                                
+       43 +.app-title {                                                  
+       44 +  font-size: 1.45rem;                                         
+       45 +  font-weight: 700;                                           
+       46 +  letter-spacing: -0.02em;                                    
+       47 +}                                                             
+       48 +                                                              
+       49 +.header-date {                                                
+       50 +  font-size: 0.82rem;                                         
+       51 +  opacity: 0.8;                                               
+       52 +}                                                             
+       53 +                                                              
+       54 +/* 전체 진행률 */                                             
+       55 +.progress-wrap {                                              
+       56    display: flex;
+       38 -  flex-direction: column;                                     
+       39 -  gap: 0.4rem;                                                
+       40 -  padding: 0.65rem 1rem;                                      
+       41 -  border-bottom: 1px solid #eee;                              
+       57 +  align-items: center;                                        
+       58 +  gap: 0.75rem;                                               
+       59 +  margin-bottom: 0.8rem;                                      
+       60  }
+       61  
+       44 -.task-list {                                                  
+       62 +.progress-bar-bg {                                            
+       63    flex: 1;
+       46 -  padding: 0.5rem 1rem;                                       
+       64 +  height: 7px;                                                
+       65 +  background: rgba(255, 255, 255, 0.28);                      
+       66 +  border-radius: 999px;                                       
+       67 +  overflow: hidden;                                           
+       68  }
+       69  
+       49 -.app-footer {                                                 
+       50 -  padding: 1rem;                                              
+       70 +.progress-bar-fill {                                          
+       71 +  height: 100%;                                               
+       72 +  background: #fff;                                           
+       73 +  border-radius: 999px;                                       
+       74 +  transition: width 0.35s ease;                               
+       75 +  min-width: 0;                                               
+       76  }
+       77  
+       53 -/* ── 입력 영역 ── */                                         
+       54 -.input-area {                                                 
+       78 +.progress-text {                                              
+       79 +  font-size: 0.78rem;                                         
+       80 +  white-space: nowrap;                                        
+       81 +  opacity: 0.9;                                               
+       82 +  min-width: 6.5rem;                                          
+       83 +  text-align: right;                                          
+       84 +}                                                             
+       85 +                                                              
+       86 +/* 카테고리별 진행률 */                                       
+       87 +.cat-progress-row {                                           
+       88    display: flex;
+       89    gap: 0.5rem;
+       57 -  padding: 0.75rem 1rem;                                      
+       90 +  flex-wrap: wrap;                                            
+       91 +}                                                             
+       92 +                                                              
+       93 +.cat-stat {                                                   
+       94 +  font-size: 0.72rem;                                         
+       95 +  font-weight: 500;                                           
+       96 +  padding: 0.18rem 0.55rem;                                   
+       97 +  border-radius: 999px;                                       
+       98 +  background: rgba(255, 255, 255, 0.22);                      
+       99 +  letter-spacing: 0.01em;                                     
+      100 +}                                                             
+      101 +                                                              
+      102 +/* ── 입력 영역 ───────────────────────────────────────────── 
+          +*/                                                            
+      103 +.input-area {                                                 
+      104 +  display: flex;                                              
+      105 +  gap: 0.45rem;                                               
+      106 +  padding: 0.85rem 1.25rem;                                   
+      107    border-bottom: 1px solid #eee;
+      108  }
+      109  
+     ...
+      111    flex: 1;
+      112    min-width: 0;
+      113    padding: 0.55rem 0.75rem;
+       65 -  border: 1px solid #ddd;                                     
+      114 +  border: 1.5px solid #e0e0e0;                                
+      115    border-radius: 8px;
+      116    font-size: 1rem;
+      117 +  font-family: inherit;                                       
+      118    outline: none;
+      119    transition: border-color 0.15s;
+      120  }
+     ...
+      124  }
+      125  
+      126  #category-select {
+       77 -  padding: 0.55rem 0.5rem;                                    
+       78 -  border: 1px solid #ddd;                                     
+      127 +  padding: 0.55rem 0.4rem;                                    
+      128 +  border: 1.5px solid #e0e0e0;                                
+      129    border-radius: 8px;
+      130    font-size: 0.875rem;
+      131 +  font-family: inherit;                                       
+      132    background: #fff;
+      133    cursor: pointer;
+      134    outline: none;
+     ...
+      141    border: none;
+      142    border-radius: 8px;
+      143    font-size: 0.875rem;
+      144 +  font-family: inherit;                                       
+      145    font-weight: 600;
+      146    cursor: pointer;
+      147    white-space: nowrap;
+     ...
+      152    background: #3a6ee0;
+      153  }
+      154  
+      103 -/* 입력 오류 흔들림 */                                        
+      155 +/* 흔들림 애니메이션 */                                       
+      156  @keyframes shake {
+      157    0%,  100% { transform: translateX(0); }
+      158    20%        { transform: translateX(-6px); }
+     ...
+      161    80%        { transform: translateX(4px); }
+      162  }
+      163  
+      112 -#task-input.shake {                                           
+      164 +#task-input.shake,                                            
+      165 +.edit-input.shake {                                           
+      166    animation: shake 0.35s ease;
+      114 -  border-color: #e55;                                         
+      167 +  border-color: #e55 !important;                              
+      168  }
+      169  
+      117 -/* ── 필터 바 ── */                                           
+      170 +/* ── 필터 & 정렬 바 ──────────────────────────────────────── 
+          +*/                                                            
+      171 +.filter-area {                                                
+      172 +  display: flex;                                              
+      173 +  flex-direction: column;                                     
+      174 +  gap: 0.45rem;                                               
+      175 +  padding: 0.7rem 1.25rem;                                    
+      176 +  border-bottom: 1px solid #eee;                              
+      177 +  background: #fafafa;                                        
+      178 +}                                                             
+      179 +                                                              
+      180  .filter-row {
+      181    display: flex;
+      120 -  gap: 0.35rem;                                               
+      182 +  gap: 0.32rem;                                               
+      183    flex-wrap: wrap;
+      184  }
+      185  
+      186 +.filter-row--sort {                                           
+      187 +  padding-top: 0.35rem;                                       
+      188 +  margin-top: 0.05rem;                                        
+      189 +  border-top: 1px dashed #e8e8e8;                             
+      190 +}                                                             
+      191 +                                                              
+      192  .filter-btn {
+      125 -  padding: 0.28rem 0.8rem;                                    
+      126 -  border: 1px solid #ddd;                                     
+      193 +  padding: 0.24rem 0.7rem;                                    
+      194 +  border: 1.5px solid #e0e0e0;                                
+      195    border-radius: 999px;
+      128 -  background: none;                                           
+      129 -  font-size: 0.8rem;                                          
+      196 +  background: #fff;                                           
+      197 +  font-size: 0.76rem;                                         
+      198 +  font-family: inherit;                                       
+      199    color: #666;
+      200    cursor: pointer;
+      201    transition: background 0.15s, color 0.15s, border-color 0.15
+           s;
+     ...
+      214    font-weight: 600;
+      215  }
+      216  
+      148 -/* ── 할 일 목록 ── */                                        
+      217 +/* ── 할 일 목록 ──────────────────────────────────────────── 
+          +*/                                                            
+      218  .task-list {
+      150 -  padding: 0 1rem;                                            
+      219 +  flex: 1;                                                    
+      220 +  padding: 0 1.25rem;                                         
+      221  }
+      222  
+      223  .task-item {
+      224    display: flex;
+      225    align-items: center;
+      156 -  gap: 0.75rem;                                               
+      157 -  padding: 0.8rem 0;                                          
+      158 -  border-bottom: 1px solid #f0f0f0;                           
+      226 +  gap: 0.6rem;                                                
+      227 +  padding: 0.75rem 0;                                         
+      228 +  border-bottom: 1px solid #f2f2f2;                           
+      229  }
+      230  
+      231 +.task-item:last-child {                                       
+      232 +  border-bottom: none;                                        
+      233 +}                                                             
+      234 +                                                              
+      235  .task-checkbox {
+      162 -  width: 18px;                                                
+      163 -  height: 18px;                                               
+      236    flex-shrink: 0;
+      237 +  width: 17px;                                                
+      238 +  height: 17px;                                               
+      239    cursor: pointer;
+      240    accent-color: #4f86f7;
+      241  }
+      242  
+      243  .task-category {
+      244    flex-shrink: 0;
+      171 -  font-size: 0.72rem;                                         
+      172 -  font-weight: 600;                                           
+      173 -  padding: 0.2rem 0.55rem;                                    
+      245 +  font-size: 0.69rem;                                         
+      246 +  font-weight: 700;                                           
+      247 +  padding: 0.17rem 0.5rem;                                    
+      248    border-radius: 999px;
+      249 +  letter-spacing: 0.01em;                                     
+      250  }
+      251  
+      252  .category--work     { background: #dbeafe; color: #1d4ed8; }
+      178 -.category--personal { background: #dcfce7; color: #166534; }  
+      179 -.category--study    { background: #ede9fe; color: #5b21b6; }  
+      253 +.category--personal { background: #dcfce7; color: #15803d; }  
+      254 +.category--study    { background: #ede9fe; color: #6d28d9; }  
+      255  
+      256  .task-title {
+      257    flex: 1;
+      183 -  font-size: 1rem;                                            
+      184 -  word-break: break-word;                                     
+      258 +  font-size: 0.95rem;                                         
+      259 +  /* 긴 제목: 한 줄 말줄임 */                                 
+      260 +  overflow: hidden;                                           
+      261 +  text-overflow: ellipsis;                                    
+      262 +  white-space: nowrap;                                        
+      263 +  cursor: default;                                            
+      264  }
+      265  
+      187 -/* 완료 상태 */                                               
+      266 +/* 말줄임 시 툴팁 노출은 title 속성으로 처리 (JS에서 설정) */ 
+      267 +                                                              
+      268  .task-item.completed .task-title {
+      269    text-decoration: line-through;
+      190 -  opacity: 0.45;                                              
+      270 +  opacity: 0.4;                                               
+      271  }
+      272  
+      193 -.task-edit {                                                  
+      273 +/* 수정 / 삭제 버튼 공통 */                                   
+      274 +.task-edit,                                                   
+      275 +.task-delete {                                                
+      276    flex-shrink: 0;
+      195 -  width: 28px;                                                
+      196 -  height: 28px;                                               
+      277 +  width: 26px;                                                
+      278 +  height: 26px;                                               
+      279    padding: 0;
+      280    background: none;
+      199 -  border: 1px solid #ddd;                                     
+      281 +  border: 1.5px solid #e4e4e4;                                
+      282    border-radius: 6px;
+      201 -  color: #999;                                                
+      202 -  font-size: 0.85rem;                                         
+      283 +  color: #bbb;                                                
+      284 +  font-size: 0.8rem;                                          
+      285 +  line-height: 1;                                             
+      286    cursor: pointer;
+      287    transition: background 0.15s, color 0.15s, border-color 0.15
+           s;
+      288  }
+     ...
+      293    border-color: #bfdbfe;
+      294  }
+      295  
+      213 -/* 인라인 편집 모드 */                                        
+      296 +.task-delete:hover {                                          
+      297 +  background: #fee2e2;                                        
+      298 +  color: #dc2626;                                             
+      299 +  border-color: #fca5a5;                                      
+      300 +}                                                             
+      301 +                                                              
+      302 +/* ── 인라인 편집 모드 ───────────────────────────────────────
+          + */                                                           
+      303  .task-item.editing {
+      215 -  gap: 0.5rem;                                                
+      216 -  flex-wrap: nowrap;                                          
+      304 +  gap: 0.4rem;                                                
+      305  }
+      306  
+      307  .edit-input {
+      308    flex: 1;
+      309    min-width: 0;
+      222 -  padding: 0.4rem 0.6rem;                                     
+      223 -  border: 1px solid #4f86f7;                                  
+      310 +  padding: 0.38rem 0.6rem;                                    
+      311 +  border: 1.5px solid #4f86f7;                                
+      312    border-radius: 6px;
+      225 -  font-size: 0.95rem;                                         
+      313 +  font-size: 0.9rem;                                          
+      314 +  font-family: inherit;                                       
+      315    outline: none;
+      316  }
+      317  
+      229 -.edit-input.shake {                                           
+      230 -  animation: shake 0.35s ease;                                
+      231 -  border-color: #e55;                                         
+      232 -}                                                             
+      233 -                                                              
+      318  .edit-select {
+      235 -  padding: 0.4rem 0.4rem;                                     
+      236 -  border: 1px solid #ddd;                                     
+      319 +  padding: 0.38rem 0.3rem;                                    
+      320 +  border: 1.5px solid #e0e0e0;                                
+      321    border-radius: 6px;
+      238 -  font-size: 0.8rem;                                          
+      322 +  font-size: 0.76rem;                                         
+      323 +  font-family: inherit;                                       
+      324    background: #fff;
+      325    outline: none;
+      326    cursor: pointer;
+     ...
+      329  .edit-save,
+      330  .edit-cancel {
+      331    flex-shrink: 0;
+      247 -  padding: 0.4rem 0.65rem;                                    
+      332 +  padding: 0.38rem 0.6rem;                                    
+      333    border-radius: 6px;
+      249 -  font-size: 0.8rem;                                          
+      334 +  font-size: 0.76rem;                                         
+      335 +  font-family: inherit;                                       
+      336    font-weight: 600;
+      337    cursor: pointer;
+      338    white-space: nowrap;
+     ...
+      345    border: none;
+      346  }
+      347  
+      262 -.edit-save:hover {                                            
+      263 -  background: #3a6ee0;                                        
+      264 -}                                                             
+      348 +.edit-save:hover { background: #3a6ee0; }                     
+      349  
+      350  .edit-cancel {
+      267 -  background: none;                                           
+      351 +  background: #fff;                                           
+      352    color: #666;
+      269 -  border: 1px solid #ddd;                                     
+      353 +  border: 1.5px solid #e0e0e0;                                
+      354  }
+      355  
+      272 -.edit-cancel:hover {                                          
+      273 -  background: #f5f5f5;                                        
+      356 +.edit-cancel:hover { background: #f5f5f5; }                   
+      357 +                                                              
+      358 +/* ── 빈 상태 ─────────────────────────────────────────────── 
+          +*/                                                            
+      359 +.task-empty {                                                 
+      360 +  text-align: center;                                         
+      361 +  color: #c0c0c0;                                             
+      362 +  padding: 3.5rem 0;                                          
+      363 +  font-size: 0.9rem;                                          
+      364  }
+      365  
+      276 -.task-delete {                                                
+      277 -  flex-shrink: 0;                                             
+      278 -  width: 28px;                                                
+      279 -  height: 28px;                                               
+      280 -  padding: 0;                                                 
+      281 -  background: none;                                           
+      282 -  border: 1px solid #ddd;                                     
+      283 -  border-radius: 6px;                                         
+      366 +/* ── 푸터 ────────────────────────────────────────────────── 
+          +*/                                                            
+      367 +.app-footer {                                                 
+      368 +  display: flex;                                              
+      369 +  align-items: center;                                        
+      370 +  justify-content: space-between;                             
+      371 +  flex-wrap: wrap;                                            
+      372 +  gap: 0.5rem;                                                
+      373 +  padding: 0.85rem 1.25rem;                                   
+      374 +  border-top: 1px solid #eee;                                 
+      375 +  background: #fafafa;                                        
+      376 +}                                                             
+      377 +                                                              
+      378 +.footer-summary {                                             
+      379 +  font-size: 0.8rem;                                          
+      380    color: #999;
+      285 -  font-size: 1.1rem;                                          
+      286 -  line-height: 1;                                             
+      381 +}                                                             
+      382 +                                                              
+      383 +.footer-actions {                                             
+      384 +  display: flex;                                              
+      385 +  gap: 0.4rem;                                                
+      386 +}                                                             
+      387 +                                                              
+      388 +.footer-btn {                                                 
+      389 +  padding: 0.3rem 0.75rem;                                    
+      390 +  border: 1.5px solid #e0e0e0;                                
+      391 +  border-radius: 6px;                                         
+      392 +  background: #fff;                                           
+      393 +  font-size: 0.76rem;                                         
+      394 +  font-family: inherit;                                       
+      395 +  color: #555;                                                
+      396    cursor: pointer;
+      288 -  transition: background 0.15s, color 0.15s, border-color 0.15
+          -s;                                                            
+      397 +  transition: background 0.15s, border-color 0.15s, color 0.15
+          +s;                                                            
+      398 +  user-select: none;                                          
+      399  }
+      400  
+      291 -.task-delete:hover {                                          
+      292 -  background: #fee2e2;                                        
+      293 -  color: #dc2626;                                             
+      294 -  border-color: #fca5a5;                                      
+      401 +.footer-btn:hover {                                           
+      402 +  background: #f0f4ff;                                        
+      403 +  border-color: #c7d7fc;                                      
+      404 +  color: #4f86f7;                                             
+      405  }
+      406  
+      297 -/* 빈 상태 */                                                 
+      298 -.task-empty {                                                 
+      299 -  text-align: center;                                         
+      300 -  color: #aaa;                                                
+      301 -  padding: 3rem 0;                                            
+      302 -  font-size: 0.9rem;                                          
+      407 +/* ── 토스트 알림 ─────────────────────────────────────────── 
+          +*/                                                            
+      408 +.toast {                                                      
+      409 +  position: fixed;                                            
+      410 +  bottom: 1.5rem;                                             
+      411 +  left: 50%;                                                  
+      412 +  transform: translateX(-50%) translateY(1.5rem);             
+      413 +  padding: 0.6rem 1.2rem;                                     
+      414 +  border-radius: 8px;                                         
+      415 +  font-size: 0.875rem;                                        
+      416 +  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", 
+          +sans-serif;                                                   
+      417 +  font-weight: 500;                                           
+      418 +  color: #fff;                                                
+      419 +  opacity: 0;                                                 
+      420 +  pointer-events: none;                                       
+      421 +  white-space: nowrap;                                        
+      422 +  z-index: 9999;                                              
+      423 +  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);                 
+      424 +  transition: opacity 0.22s ease, transform 0.22s ease;       
+      425  }
+      426 +                                                              
+      427 +.toast--info  { background: #323232; }                        
+      428 +.toast--error { background: #dc2626; }                        
+      429 +                                                              
+      430 +.toast--show {                                                
+      431 +  opacity: 1;                                                 
+      432 +  transform: translateX(-50%) translateY(0);                  
+      433 +}                                                             
+      434 +                                                              
+      435 +/* ── 데스크톱 ────────────────────────────────────────────── 
+          +*/                                                            
+      436 +@media (min-width: 600px) {                                   
+      437 +  body {                                                      
+      438 +    padding: 2rem 0;                                          
+      439 +  }                                                           
+      440 +                                                              
+      441 +  .app {                                                      
+      442 +    min-height: auto;                                         
+      443 +    border-radius: 16px;                                      
+      444 +    box-shadow: 0 8px 40px rgba(0, 0, 0, 0.1);                
+      445 +    overflow: hidden;                                         
+      446 +  }                                                           
+      447 +}                                                             
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ MVP 완성입니다. 전체 구현 내용을 정리하면:
+
+  ---
+  이번 단계에서 추가된 기능
+
+  ┌───────────────┬─────────────────────────────────────────────────────────┐
+  │     항목      │                          내용                           │
+  ├───────────────┼─────────────────────────────────────────────────────────┤
+  │ 헤더          │ 앱 제목 + 오늘 날짜, 전체 진행률 바(애니메이션), 65%    │
+  │               │ (13/20) 형식 텍스트                                     │
+  ├───────────────┼─────────────────────────────────────────────────────────┤
+  │ 카테고리      │ 헤더 하단에 업무 N/M · 개인 N/M · 공부 N/M 소형 뱃지    │
+  │ 진행률        │                                                         │
+  ├───────────────┼─────────────────────────────────────────────────────────┤
+  │ 정렬          │ 필터 바 3행: 최신순 / 오래된순 / 이름순 / 미완료 먼저   │
+  ├───────────────┼─────────────────────────────────────────────────────────┤
+  │ 푸터 요약     │ "총 N개 · 완료 M · 진행중 K"                            │
+  ├───────────────┼─────────────────────────────────────────────────────────┤
+  │ 내보내기      │ 현재 tasks 배열을 daylist-YYYY-MM-DD.json으로 다운로드  │
+  ├───────────────┼─────────────────────────────────────────────────────────┤
+  │ 가져오기      │ JSON 파일 선택 → 유효성 검사 → confirm 후 덮어쓰기      │
+  ├───────────────┼─────────────────────────────────────────────────────────┤
+  │ 토스트 알림   │ 가져오기 성공/실패, localStorage 저장 실패 시           │
+  │               │ 슬라이드업 알림                                         │
+  ├───────────────┼─────────────────────────────────────────────────────────┤
+  │ 긴 제목       │ text-overflow: ellipsis 한 줄 말줄임 + title 속성으로   │
+  │               │ 호버 툴팁                                               │
+  ├───────────────┼─────────────────────────────────────────────────────────┤
+  │ 데스크톱      │ 600px 이상에서 border-radius: 16px 카드 + 그림자        │
+  ├───────────────┼─────────────────────────────────────────────────────────┤
+  │ renderAll()   │ 헤더·필터·목록·푸터를 항상 함께 갱신하는 단일 진입점    │
+  └───────────────┴─────────────────────────────────────────────────────────┘
+
+  설계 핵심
+  - 파일 input은 DOMContentLoaded에서 한 번만 생성해 body에 붙임 → 렌더 루프와
+  독립
+  - 진행률 분모가 0일 때 total === 0 ? 0 : Math.round(...) 로 NaN 방지
+  - 정렬은 원본 배열을 [...tasks]로 복사 후 정렬 → tasks 순서 불변
+
+✻ Crunched for 5m 27s
