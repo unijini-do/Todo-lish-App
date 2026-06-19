@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>DayList</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="app-header"></header>
+
+      <section class="input-area">
+        <input
+          type="text"
+          id="task-input"
+          placeholder="할 일을 입력하세요"
+          autocomplete="off"
+        />
+        <select id="category-select">
+          <option value="personal">개인</option>
+          <option value="work">업무</option>
+          <option value="study">공부</option>
+        </select>
+        <button id="add-btn">추가</button>
+      </section>
+
+      <section class="filter-area"></section>
+
+      <main class="task-list"></main>
+
+      <footer class="app-footer"></footer>
+    </div>
+
+    <script src="app.js"></script>
+  </body>
+</html>
